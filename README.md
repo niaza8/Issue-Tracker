@@ -30,6 +30,9 @@ A private internal website where employees can report and track technical proble
 
 ### Installation
 
+After cloning, first add a `.env` file in the root folder and copy into it the same content as in `.env.example` so that the site works correctly.
+
+
 1. Install dependencies:
 ```bash
 npm install
