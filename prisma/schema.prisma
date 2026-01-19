@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// User Model
+// ============================================================================
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String
+  password      String
+  role          String    @default("EMPLOYEE") // Valid values: ADMIN, TECHNICIAN, EMPLOYEE
+  department    String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Issues reported by this user
+  reportedIssues Issue[]  @relation("ReportedBy")
+
+  // Issues assigned to this user (for technicians)
+  assignedIssues Issue[]  @relation("AssignedTo")
+
+  // Comments made by this user
+  comments      Comment[]
+
+  @@index([email])
+  @@index([role])
+}
+
+// ============================================================================
+// Issue Tracking Models
+// ============================================================================
+
+model Issue {
+  id            String    @id @default(cuid())
+  title         String
+  description   String
+  category      String    // IT, HVAC, PLUMBING, ELECTRICAL, FURNITURE, OTHER
+  priority      String    @default("MEDIUM") // LOW, MEDIUM, HIGH, URGENT
+  status        String    @default("OPEN") // OPEN, IN_PROGRESS, ON_HOLD, RESOLVED, CLOSED
+  location      String    // Building/Room/Floor info
+
+  // Timestamps
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  resolvedAt    DateTime?
+
+  // Relations
+  reporterId    String
+  reporter      User      @relation("ReportedBy", fields: [reporterId], references: [id])
+
+  assigneeId    String?
+  assignee      User?     @relation("AssignedTo", fields: [assigneeId], references: [id])
+
+  comments      Comment[]
+  statusHistory StatusHistory[]
+
+  @@index([reporterId])
+  @@index([assigneeId])
+  @@index([status])
+  @@index([priority])
+  @@index([category])
+  @@index([createdAt])
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  content   String
+  createdAt DateTime @default(now())
+
+  issueId   String
+  issue     Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id])
+
+  @@index([issueId])
+  @@index([authorId])
+}
+
+model StatusHistory {
+  id          String   @id @default(cuid())
+  oldStatus   String?
+  newStatus   String
+  changedAt   DateTime @default(now())
+  changedBy   String   // User ID who made the change
+  note        String?
+
+  issueId     String
+  issue       Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+
+  @@index([issueId])
+  @@index([changedAt])
+}
